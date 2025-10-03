@@ -6,6 +6,7 @@ This module handles the initialization and management of AI clients.
 import os
 import logging
 import httpx
+import google.generativeai as genai
 from openai import OpenAI
 from pgpt_python.client import PrivateGPTApi
 
@@ -41,6 +42,12 @@ def initialize_openai_client(api_key):
     """Initialize the OpenAI client."""
     global client
     client = OpenAI(api_key=api_key)
+
+def initialize_gemini_client(api_key):
+    """Initialize the Gemini client."""
+    global client
+    genai.configure(api_key=api_key)
+    client = genai.GenerativeModel('gemini-pro')
 
 def get_client():
     """Get the current AI client instance."""

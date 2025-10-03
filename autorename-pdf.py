@@ -3,7 +3,7 @@ import sys
 import logging
 import traceback
 from _config_loader import load_yaml_config, config_to_env_mapping
-from _ai_clients import initialize_openai_client, initialize_privateai_client, set_env_vars
+from _ai_clients import initialize_openai_client, initialize_privateai_client, initialize_gemini_client, set_env_vars
 from _ai_processing import process_text_with_any_ai
 from _pdf_utils import pdf_to_text
 from _document_processing import (
@@ -41,20 +41,23 @@ env_vars = config_to_env_mapping(config)
 set_env_vars(env_vars)
 
 
-# Initialize OpenAI client
+# Initialize AI client
+gemini_api_key = os.getenv("GEMINI_API_KEY")
 openai_api_key = os.getenv("OPENAI_API_KEY")
 privateai_enabled = os.getenv("PRIVATEAI_ENABLED", "false").lower() in ['true', '1', 'yes', 'on']
 
-if not openai_api_key and not privateai_enabled:
-    logging.error("OPENAI_API_KEY not found in environment variables.")
-    sys.exit(1)
-    
-# load the api client and make it available as global
-if privateai_enabled:
-    logging.info(f"PrivateAI client Enabled: %s" % privateai_enabled)
+if gemini_api_key:
+    logging.info("Gemini client enabled.")
+    initialize_gemini_client(gemini_api_key)
+elif privateai_enabled:
+    logging.info(f"PrivateAI client Enabled: {privateai_enabled}")
     initialize_privateai_client()
-else:
+elif openai_api_key:
+    logging.info("OpenAI client enabled.")
     initialize_openai_client(openai_api_key)
+else:
+    logging.error("No AI API key found. Please set GEMINI_API_KEY or OPENAI_API_KEY in config.yaml, or enable PrivateAI.")
+    sys.exit(1)
 
 def process_pdf(pdf_path: str, yaml_path: str) -> None:
     """Process a single PDF file."""

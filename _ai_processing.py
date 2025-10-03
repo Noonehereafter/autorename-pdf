@@ -10,6 +10,7 @@ import re
 import regex
 from typing import Dict
 from openai import OpenAI
+import google.generativeai as genai
 from pgpt_python.client import PrivateGPTApi
 from _ai_clients import get_client
 
@@ -74,6 +75,18 @@ def get_private_ai_content(text: str):
         logging.error(f"PrivateGPT API call failed: {e}")
         raise
 
+def get_gemini_content(text: str):
+    """Call the Gemini API."""
+    client = get_client()
+    prompt = get_prompt_text() + f"\n\nExtract the information from the text:\n\n{text}"
+    response = client.generate_content(prompt)
+
+    # Clean up the response to extract only the JSON object, which may be wrapped in markdown
+    match = re.search(r'```json\s*(\{.*?\})\s*```', response.text, re.DOTALL)
+    if match:
+        return match.group(1)
+    return response.text
+
 def post_process_private_ai_response(text: str, model: str) -> str:
     """Post-process PrivateGPT response to extract JSON."""
     render = None
@@ -112,7 +125,9 @@ def process_text_with_any_ai(text: str) -> Dict[str, str]:
             response = get_private_ai_content(text)
             model = os.getenv("PRIVATEAI_POST_PROCESSOR").split(',')[0]
             response = post_process_private_ai_response(response, model)
-        else:                
+        elif isinstance(client, genai.GenerativeModel):
+            response = get_gemini_content(text)
+        else:
             logging.error(f'Unknown API client: {type(client)}')
             raise Exception(f'Unknown API client: {type(client)}')
 

@@ -35,6 +35,7 @@ pillow==10.4.0
 pluggy==1.5.0
 pycparser==2.22
 pydantic==2.8.2
+google-generativeai
 pydantic_core==2.20.1
 Pygments==2.18.0
 pyinstaller==6.10.0
